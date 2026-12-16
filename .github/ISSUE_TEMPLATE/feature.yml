@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest an improvement to the Linux desktop experience.
+body:
+  - type: markdown
+    attributes:
+      value: Keep requests focused on the Linux client. Do not share private account or conversation details.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change and alternatives
+      description: Describe any permissions, privacy or accessibility considerations.
+    validations:
+      required: true

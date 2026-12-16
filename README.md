@@ -1,0 +1,68 @@
+# Arena Desktop
+
+<img src="public/mark.svg" width="76" alt="Arena Desktop icon">
+
+An unofficial, open-source **Linux desktop client for [Arena](https://arena.ai/)**. Open the website in a dedicated WebKitGTK window, keep its site data separate from your everyday browser, and use native menus and keyboard shortcuts. There is no replacement AI backend, API key setup or desktop account.
+
+**0.1.0 · Unreleased.** Local builds exist; there are no public downloads. Distribution and branding review, native installation testing and hosted CI are still pending. See the [verification record](docs/TESTING.md) for what was tested.
+
+[Installation](docs/INSTALL.md) · [Build from source](docs/BUILD.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
+
+## Screenshots
+
+![Arena Desktop 0.1.0 dark preferences with Open arena.ai, appearance, window size and updates](docs/preferences.png)
+
+Actual local Linux release build with a fresh profile. The local controls are shown instead of account content. This build has no public update source.
+
+## Using Arena Desktop
+
+1. Launch **Arena Desktop**. Choose the theme and window size for your desktop controls.
+2. Select **Open arena.ai**. Arena handles sign-in and determines which features your account can use. Only use the service if eligible under its [terms](https://arena.ai/terms-of-use).
+3. Use the toolbar to navigate, reload or stop. Open **Preferences** without closing the site, then choose **Return to Arena**. Confirm external links before opening them in the default browser.
+
+WebKitGTK keeps persistent cookies and local storage in a dedicated profile. Sessions can expire. Some third-party login flows, downloads and media features may not work in embedded browsers. The client offers a file destination dialog and does not automatically open downloads. Theme choices do not change Arena's content.
+
+| Shortcut | Action |
+| --- | --- |
+| Alt+Left / Alt+Right | Back / forward |
+| Alt+Home / Ctrl+R | Open Arena / reload |
+| Ctrl+, | Preferences |
+| F11 / Ctrl+Q | Toggle fullscreen / quit |
+
+## Linux support and installation
+
+Target: x86-64 Linux with glibc, GTK 3, WebKitGTK 4.1, a graphical desktop, trusted CA certificates and internet access. Packaged builds do not require Rust or Node.js. The initial checks ran on Ubuntu 26.04.1 under WSL2 with WSLg, not a fleet of native desktops.
+
+| Target | Format | Status |
+| --- | --- | --- |
+| Ubuntu / Debian | DEB | Local build; clean-system installation pending |
+| Compatible Linux desktops | AppImage | Local build; distribution compatibility pending |
+| Fedora | RPM | Experimental local build; Fedora installation pending |
+| Arch Linux / Gentoo | AUR / ebuild | [Experimental templates](packaging/README.md) only; not submitted |
+
+After publication, download one package and `SHA256SUMS` from this repository's **Releases** page. [Verify the file before installing](docs/INSTALL.md). The optional version check in configured builds only runs on request. It does not install software.
+
+## Development
+
+Install the [Linux build prerequisites](docs/BUILD.md), including stable Rust, Linux Node.js and npm. From the checkout:
+
+```sh
+npm ci --include=optional
+npm run tauri -- dev
+```
+
+For production, use `npm run package` and `scripts/verify.sh`. See [build and test instructions](docs/BUILD.md) for the full checks. If the page is blank, start with [display, network and login troubleshooting](docs/TROUBLESHOOTING.md). Never disable TLS or the browser sandbox.
+
+## Contributing and support
+
+Read [Contributing](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report reproducible desktop issues without personal data. Use [private reporting](SECURITY.md) for security concerns. Arena account and service support are outside the scope of this client.
+
+## Acknowledgments
+
+This project was made possible with the help of Arena.ai and their promotional campaign offering $50 worth of API tokens, which supported its AI-assisted development. However, Arena Desktop is an independent, community-developed project and is not officially supported, sponsored, maintained or endorsed by Arena.ai.
+
+Thanks to the Tauri, Rust, React, GTK and WebKitGTK communities. The promotional credit supported development; it is not a credit or entitlement for users of this client.
+
+## License
+
+The original client code and project icon are distributed under the [MIT License](LICENSE). Third-party software retains its own licenses. Arena's trademarks, service, website and content belong to their respective owners and are not licensed under this project's MIT license.

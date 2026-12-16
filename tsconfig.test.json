@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "noEmit": false,
+    "noEmitOnError": true,
+    "outDir": "target/test-build",
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["tests/*.test.mjs", "src/services/*.ts"]
+}

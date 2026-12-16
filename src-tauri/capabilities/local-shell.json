@@ -1,0 +1,14 @@
+{
+  "identifier": "local-shell",
+  "description": "Only the bundled control surface can adjust the desktop window.",
+  "windows": ["main"],
+  "permissions": [
+    "core:app:allow-version",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-unmaximize",
+    "core:window:allow-set-size",
+    "core:window:allow-set-title",
+    "core:window:allow-set-theme"
+  ]
+}

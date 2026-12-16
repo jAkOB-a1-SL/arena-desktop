@@ -1,0 +1,49 @@
+name: Linux checks
+on:
+  workflow_call:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Project and frontend tests
+        run: |
+          /usr/bin/python3 -m unittest discover -s tests -v
+          bash -n scripts/package.sh
+          bash -n scripts/verify.sh
+          bash -n scripts/smoke.sh
+          bash -n packaging/arch/PKGBUILD.in
+          bash -n packaging/gentoo/arena-desktop-bin.ebuild.in
+          npm run check
+          npm test
+          npm run build
+      - name: Native checks
+        working-directory: src-tauri
+        run: |
+          cargo fmt --all -- --check
+          cargo check --locked --all-targets
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      - name: Check native allocations and WebKit viewport dimensions on resize
+        run: xvfb-run -a cargo test --locked --manifest-path src-tauri/Cargo.toml --bin arena-desktop browser::tests::viewport_resizes -- --ignored --exact
+      - name: Test real WebKitGTK with a temporary profile across restarts
+        run: xvfb-run -a python3 scripts/test-webkit.py
+      - name: Build, launch, resize and restart the bundled desktop shell
+        run: |
+          cargo build --manifest-path src-tauri/Cargo.toml --locked --features tauri/custom-protocol
+          xvfb-run -a scripts/smoke.sh src-tauri/target/debug/arena-desktop
+      - name: Dependency advisories
+        run: |
+          npm audit --audit-level=high
+          cargo install cargo-audit --locked
+          cargo audit --file src-tauri/Cargo.lock

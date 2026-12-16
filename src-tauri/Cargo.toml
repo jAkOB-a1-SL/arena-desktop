@@ -1,0 +1,23 @@
+[package]
+name = "arena-desktop"
+version = "0.1.0"
+description = "An unofficial, open-source Linux desktop client for Arena AI."
+authors = ["Arena Desktop contributors"]
+edition = "2021"
+license = "MIT"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "~2.13.1", features = [] }
+tauri-plugin-window-state = "2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = { version = "0.19", features = ["v3_24"] }
+webkit2gtk = { version = "3", features = ["v2_40"] }
+
+[profile.release]
+lto = "thin"
+strip = true

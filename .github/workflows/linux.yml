@@ -1,0 +1,35 @@
+name: Linux packages
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+  package:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      RELEASE_REPOSITORY: ${{ github.repository }}
+      APPIMAGE_EXTRACT_AND_RUN: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: npm run package
+      - run: git diff --exit-code -- package-lock.json src-tauri/Cargo.lock
+      - run: scripts/verify.sh
+      - name: Install the DEB and smoke-test both launchers
+        run: |
+          sudo apt-get install -y ./artifacts/*.deb
+          xvfb-run -a scripts/smoke.sh /usr/bin/arena-desktop
+          xvfb-run -a scripts/smoke.sh ./artifacts/*.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x86_64
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14

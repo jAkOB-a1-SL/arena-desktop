@@ -1,0 +1,18 @@
+pkgname=arena-desktop-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Unofficial Linux desktop client for Arena AI'
+arch=('x86_64')
+url='https://github.com/@OWNER@/arena-desktop'
+license=('MIT')
+depends=('gtk3' 'webkit2gtk-4.1' 'ca-certificates')
+provides=("arena-desktop=$pkgver")
+conflicts=('arena-desktop')
+options=('!strip')
+source=("$url/releases/download/v$pkgver/arena-desktop_${pkgver}_amd64.deb")
+sha256sums=('@DEB_SHA256@')
+
+package() {
+  bsdtar -xf "$srcdir"/data.tar.* -C "$pkgdir"
+  install -Dm644 "$pkgdir/usr/lib/Arena Desktop/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

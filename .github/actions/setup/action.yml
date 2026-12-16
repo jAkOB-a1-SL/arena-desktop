@@ -1,0 +1,22 @@
+name: Linux build environment
+description: Install the WebKitGTK, Rust, Node and packaging toolchains
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends build-essential curl file libssl-dev \
+          libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev \
+          gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+          patchelf rpm desktop-file-utils pkg-config python3-yaml python3-jsonschema xvfb xauth xdotool
+        rustup toolchain install stable --profile minimal --component rustfmt,clippy
+        rustup default stable
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+    - shell: bash
+      run: |
+        git ls-files --error-unmatch package-lock.json src-tauri/Cargo.lock
+        npm ci --include=optional
+        cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target x86_64-unknown-linux-gnu

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head><title>Waiting</title></head>
+  <body>
+    <script>
+      const phase = location.pathname.slice(1);
+      if (['__TAURI__', '__TAURI_INTERNALS__', 'ipc'].some(key => key in window)) {
+        document.title = 'unexpected bridge';
+      } else {
+        if (phase === 'seed') {
+          localStorage.setItem('fixture-theme', 'dark');
+          document.cookie = 'fixture-layout=compact; Max-Age=3600; Path=/; SameSite=Strict';
+        }
+        const stored = localStorage.getItem('fixture-theme') === 'dark';
+        const cookie = document.cookie.split('; ').includes('fixture-layout=compact');
+        document.title = !stored ? 'storage missing' : !cookie ? 'cookie missing' : phase;
+      }
+    </script>
+  </body>
+</html>

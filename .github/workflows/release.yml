@@ -1,0 +1,39 @@
+name: Prepare Linux release draft
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: linux-release-${{ github.ref }}
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require an existing stable version tag, not a branch
+        run: |
+          [[ $GITHUB_REF_TYPE == tag && $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+  packages:
+    needs: validate
+    uses: ./.github/workflows/linux.yml
+  draft:
+    needs: packages
+    environment: production
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-x86_64
+          path: artifacts
+      - name: Verify the tag and upload a draft for review
+        working-directory: artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          sha256sum -- *.AppImage *.deb *.rpm | cmp - SHA256SUMS
+          gh release create "$TAG" --draft --verify-tag --generate-notes --title "Arena Desktop $TAG" \
+            --notes 'Independent Linux client. Download one package and SHA256SUMS, then follow docs/INSTALL.md. Review compatibility notes before installing.' \
+            ./*.AppImage ./*.deb ./*.rpm SHA256SUMS

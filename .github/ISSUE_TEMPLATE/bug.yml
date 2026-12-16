@@ -1,0 +1,30 @@
+name: Desktop bug
+description: Report a reproducible Linux client issue, not a private security report.
+body:
+  - type: markdown
+    attributes:
+      value: Remove private data. Do not include account information, cookies, tokens, URLs or private screenshots. See SECURITY.md for sensitive issues.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Client version, package format, distro, X11 or Wayland, and WebKitGTK version
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Where does it happen?
+      description: Local preferences, website, download, update check or package installation. Include the last working version if known.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
