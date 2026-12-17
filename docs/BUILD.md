@@ -50,3 +50,17 @@ The two display-dependent tests are intentionally separate. On a working graphic
 The default input for `scripts/verify.sh` is `src-tauri/target/release/bundle`. Use a clean build with one package per format. The verifier extracts the project-built AppImage (which executes its runtime), checks metadata, names the three files consistently and writes `SHA256SUMS` to an empty `artifacts/` directory. Do not use this script on arbitrary downloads. To keep an earlier build, specify a new output directory: `scripts/verify.sh src-tauri/target/release/bundle artifacts/candidate-2`.
 
 For the app only, `npm run tauri -- build --no-bundle` builds a release executable without installers. Regenerate the checked-in PNG icons from `public/mark.svg` with `python3 scripts/icons.py` using librsvg and Cairo. See the [release checklist](RELEASE.md) before distributing binaries.
+
+## Arch Linux
+
+The Arch target builds natively in two disposable x86-64 Arch Linux containers. From the Git checkout with Linux Node, npm, GNU tar, gzip, coreutils and a working Docker engine:
+
+```sh
+npm run package -- arch
+cd artifacts/arch
+sha256sum -c SHA256SUMS
+```
+
+Alternatively, use `CONTAINER_ENGINE=podman npm run package -- arch`. No Ubuntu Tauri SDK, host-side `pacman`, or host-side root installation is needed. The build needs registry access, sufficient space for both Cargo builds, and a container host that permits WebKit's sandbox. It fails rather than bypassing sandbox restrictions. The default output must be absent or empty. Specify a different location with `npm run package -- arch artifacts/arch-candidate-2`.
+
+For a native Arch checkout, dependency lists, source archive preparation, and version/checksum maintenance, see [Arch packaging](../packaging/README.md#arch-linux). Do not try to bundle Arch with Tauri's `--bundles` flag.

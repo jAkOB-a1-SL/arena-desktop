@@ -19,10 +19,8 @@ jobs:
       - name: Project and frontend tests
         run: |
           /usr/bin/python3 -m unittest discover -s tests -v
-          bash -n scripts/package.sh
-          bash -n scripts/verify.sh
-          bash -n scripts/smoke.sh
-          bash -n packaging/arch/PKGBUILD.in
+          for script in scripts/*.sh packaging/arch/{PKGBUILD,*.sh}; do bash -n "$script"; done
+          desktop-file-validate packaging/arch/*.desktop
           bash -n packaging/gentoo/arena-desktop-bin.ebuild.in
           npm run check
           npm test

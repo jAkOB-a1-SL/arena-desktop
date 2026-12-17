@@ -1,5 +1,20 @@
 # Verification record and test plan
 
+## Preferences and Arch changes — December 17, 2026
+
+Ubuntu 26.04.1 LTS under WSL2, in the restricted development sandbox. This is not an Arch test environment.
+
+| Check | Result |
+| --- | --- |
+| UI and project tests | TypeScript, production Vite, 10 Node tests and 12 Python checks passed. These include deterministic source archives, CI coverage, desktop metadata and text contrast. For the dark theme, main text/background measured 16.06:1, secondary text/card 7.39:1 and primary button text/fill 7.91:1. These are color calculations, not visual verification. |
+| Native code | Rust formatting, check, Clippy, 12 unit tests and optimized Tauri build passed. No changes to the remote webview, cookies, browser policy or downloads. |
+| Existing formats | Rebuilt AppImage, DEB and RPM using cached tools and the previous local AppImage runtime. All three passed package verification and SHA-256 checks. APT accepted the DEB in a simulated install. These are local test builds, not release assets. |
+| Arch inputs | Two source preparations produced identical archives. All three SHA-256 entries matched. Ran `prepare()`, `build()`, `check()` and `package()` offline from the archive on **Ubuntu**, not through Arch `makepkg`. The executable contains the new Vite assets; `ldd` found no missing Ubuntu libraries. Staging checks covered the executable, launcher, AppStream metadata, five icons, notices and resource link. AppStream reported a non-fatal missing content rating. |
+| Arch lifecycle | `npm run package -- arch` stopped before container creation. Docker, Podman and native Arch package tools are unavailable. No `.pkg.tar.zst` was produced, installed or removed. The hosted workflow could not be reached here. |
+| Live checks | WSLg socket access was denied. Launching the new release binary and explicitly running `viewport_resizes` failed at GTK initialization. The session harness was denied a loopback socket before running. Preferences, the live website, sign-in, uploads and downloads still need verification on this build. |
+
+Review the real `arch-preferences` images after the first successful clean build. In both themes, tab through Open, theme selection, all sizes, update controls and About. Verify visible focus, selected state, readable text, scrolling at 640 × 480, saved theme on restart, and Return to Arena without reloading. The earlier screenshot and WSLg results below predate these changes.
+
 ## Local candidate — December 16, 2026
 
 Ubuntu 26.04.1 LTS x86-64 on WSL2 with WSLg, GTK 3.24.52, WebKitGTK 2.52.6, Rust 1.100.1, Linux Node 22.24.0, npm 10.9.9 and TypeScript 5.9.3. This is a local 0.1.0 build, not a published or signed release.
@@ -51,9 +66,10 @@ Follow the README. Rust tests exercise destination handling and filenames. `xvfb
 
 ## Manual release acceptance — pending on the exact release assets
 
-Record commit, package hash, distro, GTK/WebKit versions, display server, date and pass/fail for each candidate. Test on real Ubuntu, Debian and Fedora desktops. Do not use someone else's account or include credentials, web storage or private content in reports. Obtain the necessary permissions before live testing.
+Record commit, package hash, distro, GTK/WebKit versions, display server, date and pass/fail for each candidate. Test on real Ubuntu, Debian, Fedora and Arch desktops. Do not use someone else's account or include credentials, web storage or private content in reports. Obtain the necessary permissions before live testing.
 
 - [ ] Install the DEB using apt and the RPM using dnf in clean VMs without development tools. Inspect package dependencies, menu entries and icons. Launch the verified AppImage with and without FUSE. Confirm minimum glibc/runtime versions.
+- [ ] On a clean Arch desktop, inspect the file list and dependencies, install with `pacman -U`, verify `pacman -Qkk arena-desktop`, start from the desktop menu, and uninstall with `pacman -R` after the checks. Confirm the package is gone and unrelated files remain untouched.
 - [ ] Launch offline: local preferences render without a site request. Click Open while offline, verify the error, restore networking and retry. Confirm the real website loads as a top-level document without altering its content.
 - [ ] Check direct website login with your own permitted account. Quit, restart and check persistence within the session lifetime. Log out, quit and verify logout persists. Record unsupported providers rather than working around restrictions.
 - [ ] Navigate two pages, go back/forward, reload, stop and use Home. Confirm external HTTPS prompts show the right host; cancel then accept a benign link. Verify unsupported redirects and popups do not open silently.

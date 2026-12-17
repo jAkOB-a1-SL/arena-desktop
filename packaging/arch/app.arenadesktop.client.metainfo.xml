@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>app.arenadesktop.client</id>
+  <name>Arena Desktop</name>
+  <summary>Open Arena in a dedicated desktop window</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="app.arenadesktop"><name>Arena Desktop contributors</name></developer>
+  <description>
+    <p>Arena Desktop opens the Arena website in a separate WebKitGTK view with browser history, keyboard shortcuts and a dedicated site profile.</p>
+    <p>This independent community client is not officially supported, sponsored, maintained or endorsed by Arena.ai.</p>
+  </description>
+  <launchable type="desktop-id">app.arenadesktop.client.desktop</launchable>
+  <provides><binary>arena-desktop</binary></provides>
+  <url type="homepage">https://github.com/jAkOB-a1-SL/arena-desktop</url>
+  <url type="bugtracker">https://github.com/jAkOB-a1-SL/arena-desktop/issues</url>
+</component>

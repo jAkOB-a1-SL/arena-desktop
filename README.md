@@ -10,9 +10,7 @@ An unofficial, open-source **Linux desktop client for [Arena](https://arena.ai/)
 
 ## Screenshots
 
-![Arena Desktop 0.1.0 dark preferences with Open arena.ai, appearance, window size and updates](docs/preferences.png)
-
-Actual local Linux release build with a fresh profile. The local controls are shown instead of account content. This build has no public update source.
+The [previous Preferences screenshot](docs/preferences.png) predates the graphite and violet redesign. Current screenshots are pending visual review. The Arch packaging job captures the installed application with a fresh profile, not account content.
 
 ## Using Arena Desktop
 
@@ -38,7 +36,8 @@ Target: x86-64 Linux with glibc, GTK 3, WebKitGTK 4.1, a graphical desktop, trus
 | Ubuntu / Debian | DEB | Local build; clean-system installation pending |
 | Compatible Linux desktops | AppImage | Local build; distribution compatibility pending |
 | Fedora | RPM | Experimental local build; Fedora installation pending |
-| Arch Linux / Gentoo | AUR / ebuild | [Experimental templates](packaging/README.md) only; not submitted |
+| Arch Linux | `.pkg.tar.zst` | [Source PKGBUILD](packaging/README.md#arch-linux) and clean build workflow; native validation pending, not an AUR listing |
+| Gentoo | ebuild | [Experimental template](packaging/README.md#gentoo) only; not submitted |
 
 After publication, download one package and `SHA256SUMS` from this repository's **Releases** page. [Verify the file before installing](docs/INSTALL.md). The optional version check in configured builds only runs on request. It does not install software.
 
@@ -51,7 +50,7 @@ npm ci --include=optional
 npm run tauri -- dev
 ```
 
-For production, use `npm run package` and `scripts/verify.sh`. See [build and test instructions](docs/BUILD.md) for the full checks. If the page is blank, start with [display, network and login troubleshooting](docs/TROUBLESHOOTING.md). Never disable TLS or the browser sandbox.
+For AppImage, DEB and RPM, use `npm run package` and `scripts/verify.sh`. For a clean Arch build and install test, use `npm run package -- arch` with Docker or Podman. See [build and test instructions](docs/BUILD.md) for the full checks. If the page is blank, start with [display, network and login troubleshooting](docs/TROUBLESHOOTING.md). Never disable TLS or the browser sandbox.
 
 ## Contributing and support
 

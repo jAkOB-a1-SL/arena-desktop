@@ -7,6 +7,37 @@ permissions:
 jobs:
   checks:
     uses: ./.github/workflows/ci.yml
+  arch:
+    name: Arch Linux x86-64 (makepkg and pacman)
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build from source, install, launch, resize and remove in clean Arch containers
+        run: npm run package -- arch
+      - name: Check the package digest
+        working-directory: artifacts/arch
+        run: sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch-linux-x86_64
+          path: |
+            artifacts/arch/*.pkg.tar.zst
+            artifacts/arch/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch-preferences
+          path: artifacts/arch/screenshots/*.png
+          if-no-files-found: error
+          retention-days: 14
   package:
     needs: checks
     runs-on: ubuntu-24.04

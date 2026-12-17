@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Arena Desktop
+Comment=Open Arena in a dedicated web browser window
+Exec=arena-desktop
+Icon=arena-desktop
+StartupWMClass=arena-desktop
+Terminal=false
+Categories=Office;
+Keywords=AI;Chat;Arena;

@@ -25,6 +25,10 @@ jobs:
         with:
           name: linux-x86_64
           path: artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          name: arch-linux-x86_64
+          path: arch
       - name: Verify the tag and upload a draft for review
         working-directory: artifacts
         env:
@@ -34,6 +38,10 @@ jobs:
         run: |
           test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
           sha256sum -- *.AppImage *.deb *.rpm | cmp - SHA256SUMS
+          (cd ../arch && sha256sum -- *.pkg.tar.zst | cmp - SHA256SUMS)
+          cp ../arch/*.pkg.tar.zst .
+          cat ../arch/SHA256SUMS >> SHA256SUMS
+          sha256sum --check SHA256SUMS
           gh release create "$TAG" --draft --verify-tag --generate-notes --title "Arena Desktop $TAG" \
             --notes 'Independent Linux client. Download one package and SHA256SUMS, then follow docs/INSTALL.md. Review compatibility notes before installing.' \
-            ./*.AppImage ./*.deb ./*.rpm SHA256SUMS
+            ./*.AppImage ./*.deb ./*.rpm ./*.pkg.tar.zst SHA256SUMS

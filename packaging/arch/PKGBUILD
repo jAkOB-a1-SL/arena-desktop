@@ -1,0 +1,61 @@
+pkgname=arena-desktop
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Unofficial desktop client for Arena AI with an isolated WebKitGTK view'
+arch=('x86_64')
+url='https://github.com/jAkOB-a1-SL/arena-desktop'
+license=('MIT')
+depends=('ca-certificates' 'cairo' 'dbus' 'gdk-pixbuf2' 'glib2' 'glibc' 'glib-networking'
+         'gtk3' 'libgcc' 'libsoup3' 'webkit2gtk-4.1>=2.40')
+makedepends=('nodejs>=22.18.0' 'npm' 'rust')
+checkdepends=('appstream' 'desktop-file-utils')
+conflicts=('arena-desktop-bin')
+options=('!debug')
+_id=app.arenadesktop.client
+source=("$pkgname-$pkgver.tar.gz" "$_id.desktop" "$_id.metainfo.xml")
+sha256sums=('fb3570ac195cc9cb58714af4cc678d60d28f10f5def117192e7d8321fda0c031'
+            '86a2ead22d18042eef99814fe06a640e6b1d8b2f8d2541390e2a8d433f320400'
+            'a603182210ddce8441ac4fc94570959a536b1c1089a39ea08aadec75ff24d975')
+
+prepare() {
+  cd "$srcdir/$pkgname-$pkgver"
+  [[ $(node -p 'require("./package.json").version') == "$pkgver" ]] || return 1
+  npm ci --include=optional --ignore-scripts --no-fund --no-audit
+  cargo fetch --manifest-path src-tauri/Cargo.toml --locked --target x86_64-unknown-linux-gnu
+}
+
+build() {
+  cd "$srcdir/$pkgname-$pkgver"
+  export RELEASE_REPOSITORY=${url#https://github.com/}
+  export CARGO_TARGET_DIR="$PWD/src-tauri/target"
+  export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/build/home --remap-path-prefix=$srcdir=/build/src"
+  npm run build
+  cargo build --manifest-path src-tauri/Cargo.toml --frozen --release --features tauri/custom-protocol
+}
+
+check() {
+  desktop-file-validate "$srcdir/$_id.desktop"
+  appstreamcli validate --no-net "$srcdir/$_id.metainfo.xml"
+  cd "$srcdir/$pkgname-$pkgver"
+  npm test
+  cargo test --manifest-path src-tauri/Cargo.toml --frozen --all-targets
+}
+
+package() {
+  cd "$srcdir/$pkgname-$pkgver"
+  install -Dm755 "src-tauri/target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+  install -Dm644 "$srcdir/$_id.desktop" -t "$pkgdir/usr/share/applications"
+  install -Dm644 "$srcdir/$_id.metainfo.xml" -t "$pkgdir/usr/share/metainfo"
+  local icons="$pkgdir/usr/share/icons/hicolor"
+  install -Dm644 public/mark.svg "$icons/scalable/apps/$pkgname.svg"
+  install -Dm644 src-tauri/icons/32x32.png "$icons/32x32/apps/$pkgname.png"
+  install -Dm644 src-tauri/icons/128x128.png "$icons/128x128/apps/$pkgname.png"
+  install -Dm644 src-tauri/icons/128x128@2x.png "$icons/256x256/apps/$pkgname.png"
+  install -Dm644 src-tauri/icons/icon.png "$icons/512x512/apps/$pkgname.png"
+  local notices="$pkgdir/usr/share/licenses/$pkgname"
+  install -Dm644 LICENSE "$notices/LICENSE"
+  install -Dm644 node_modules/react/LICENSE "$notices/licenses/react-react-dom-scheduler.txt"
+  install -Dm644 node_modules/@tauri-apps/api/LICENSE-MIT "$notices/licenses/tauri-api.txt"
+  install -d "$pkgdir/usr/lib"
+  ln -s "../share/licenses/$pkgname" "$pkgdir/usr/lib/Arena Desktop"
+}

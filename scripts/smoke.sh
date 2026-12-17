@@ -46,6 +46,16 @@ geometry() {
 }
 
 launch "$@"
+if [[ -n ${SCREENSHOT_DIR:-} ]]; then
+  for size in '640 480' '1160 800'; do
+    read -r width height <<< "$size"
+    timeout 5 xdotool windowsize --sync "$window" "$width" "$height"
+    sleep 1
+    screenshot="$SCREENSHOT_DIR/preferences-${width}x${height}.png"
+    timeout 10 magick import -window "$window" "$screenshot"
+    [[ $(magick identify -format '%wx%h' "$screenshot") == "${width}x${height}" ]]
+  done
+fi
 timeout 5 xdotool windowsize --sync "$window" 912 648
 sleep 1
 expected=$(geometry)

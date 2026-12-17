@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import struct
 import subprocess
+import tarfile
 import tempfile
 import tomllib
 import unittest
@@ -92,6 +93,61 @@ class TestProject(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn('Expected one package', result.stderr)
 
+    def test_arch_sources_are_repeatable_and_self_contained(self):
+        version = CONFIG['version']
+        prefix = f'arena-desktop-{version}'
+        with tempfile.TemporaryDirectory() as folder:
+            outputs = [Path(folder, name) for name in ('first', 'second')]
+            for output in outputs:
+                subprocess.run(['bash', ROOT / 'scripts/arch-source.sh', output],
+                               cwd=ROOT, check=True, stdout=subprocess.PIPE)
+            first, second = [output / f'{prefix}.tar.gz' for output in outputs]
+            self.assertEqual(first.read_bytes(), second.read_bytes())
+            with tarfile.open(first) as archive:
+                members = archive.getmembers()
+                files = {item.name.removeprefix(f'{prefix}/') for item in members}
+                self.assertTrue(all(item.isfile() and item.mtime == item.uid == item.gid == 0
+                                    and item.name.startswith(f'{prefix}/') for item in members))
+                self.assertTrue({'src-tauri/Cargo.lock', 'package-lock.json', 'LICENSE',
+                                 'src-tauri/src/main.rs', 'src/main.tsx', 'public/mark.svg'} <= files)
+                for filename in files:
+                    self.assertFalse(set(Path(filename).parts) & {'.git', 'node_modules', 'target', 'dist'})
+            recipe = (outputs[0] / 'PKGBUILD').read_text()
+            self.assertNotIn('SKIP', recipe)
+            self.assertNotIn('.deb', recipe)
+            self.assertEqual(len(re.findall(r"'[0-9a-f]{64}'", recipe)), 3)
+            self.assertIn(f'pkgver={version}\n', recipe)
+
+    def test_arch_desktop_metadata(self):
+        identifier = CONFIG['identifier']
+        arch = ROOT / 'packaging/arch'
+        entry = arch / f'{identifier}.desktop'
+        meta = xml.parse(arch / f'{identifier}.metainfo.xml')
+        self.assertEqual(meta.findtext('id'), identifier)
+        self.assertEqual(meta.findtext('launchable'), entry.name)
+        self.assertEqual(meta.findtext('project_license'), CONFIG['bundle']['license'])
+        self.assertEqual(meta.findtext('provides/binary'), 'arena-desktop')
+        for line in ['Exec=arena-desktop', 'Icon=arena-desktop', 'Terminal=false']:
+            self.assertIn(line, entry.read_text().splitlines())
+
+    def test_preferences_contrast(self):
+        def luminance(color):
+            channels = [component / 255 for component in bytes.fromhex(color)]
+            linear = [value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+                      for value in channels]
+            return sum(value * weight for value, weight in zip(linear, (0.2126, 0.7152, 0.0722)))
+
+        css = (ROOT / 'src/styles.css').read_text()
+        themes = re.findall(r'^:root[^{}]*\{([^}]+)\}', css, re.MULTILINE)
+        self.assertEqual(len(themes), 2)
+        for theme in themes:
+            values = {key: luminance(color) for key, color in re.findall(r'--([\w-]+): #([0-9a-f]{6});', theme)}
+            for text, background in [('text', 'bg'), ('muted', 'surface'), ('muted', 'bg'),
+                                     ('text', 'hover'), ('on-selected', 'selected'),
+                                     ('on-accent', 'accent'), ('on-accent', 'accent-hover')]:
+                low, high = sorted((values[text], values[background]))
+                self.assertGreaterEqual((high + 0.05) / (low + 0.05), 4.5, (text, background))
+
     def test_workflow_permissions(self):
         import yaml
         for config in (ROOT / '.github').rglob('*.yml'):
@@ -102,11 +158,18 @@ class TestProject(unittest.TestCase):
             workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
             self.assertIn('on', workflow)
             self.assertEqual(workflow['permissions'], {'contents': 'read'})
+            if path.name == 'linux.yml':
+                arch = workflow['jobs']['arch']
+                self.assertEqual(arch['needs'], 'checks')
+                self.assertTrue(any(step.get('run') == 'npm run package -- arch' for step in arch['steps']))
+                self.assertTrue(any('*.pkg.tar.zst' in step.get('with', {}).get('path', '')
+                                    for step in arch['steps']))
             if path.name == 'release.yml':
                 self.assertEqual(set(workflow['on']), {'workflow_dispatch'})
                 draft = workflow['jobs']['draft']
                 self.assertEqual(draft['permissions'], {'contents': 'write'})
                 self.assertIn('--draft --verify-tag', draft['steps'][-1]['run'])
+                self.assertIn('*.pkg.tar.zst', draft['steps'][-1]['run'])
                 self.assertNotIn('--draft=false', path.read_text())
             for name, job in workflow['jobs'].items():
                 if job.get('permissions', {}).get('contents') == 'write':

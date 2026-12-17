@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Preferences } from './components/Preferences';
+import { Icon, Preferences } from './components/Preferences';
 import { initialBrowser, returnAction, transition, type Action, type Status } from './services/browser';
 import './styles.css';
 
@@ -70,22 +70,20 @@ function App() {
     </header>
     <main hidden={browsing}>
       <div className="intro">
-        <img width="72" height="72" src="/mark.svg" alt="" />
+        <img width="60" height="60" src="/mark.svg" alt="" />
         <div><h1>Arena Desktop</h1><small>Unofficial Linux client for arena.ai</small></div>
+        <button className="primary" disabled={!ready} onClick={() => navigate(returnAction(browser))}>
+          {returnAction(browser) === 'resume' ? 'Return to Arena' : 'Open arena.ai'} <Icon name="arrow" />
+        </button>
       </div>
-      <p>Sign in on Arena’s website. This device keeps website data until it expires or you clear it.</p>
-      <button className="primary" disabled={!ready} onClick={() => navigate(returnAction(browser))}>
-        {returnAction(browser) === 'resume' ? 'Return to Arena' : 'Open arena.ai'} <span>→</span>
-      </button>
+      <p className="profile-note"><Icon name="lock" />Sign in on Arena’s website. This device keeps website data until it expires or you clear it.</p>
       {notice && <p role="alert">{notice}</p>}
-      <h2>Desktop preferences</h2>
-      <Preferences />
-      <footer>
+      <Preferences>
         <details>
-          <summary>About Arena Desktop</summary>
+          <summary><Icon name="info" />About Arena Desktop<Icon name="chevron" /></summary>
           <p>This project was made possible with the help of Arena.ai and their promotional campaign offering $50 worth of API tokens, which supported its AI-assisted development. However, Arena Desktop is an independent, community-developed project and is not officially supported, sponsored, maintained or endorsed by Arena.ai.</p>
         </details>
-      </footer>
+      </Preferences>
     </main>
   </>;
 }
