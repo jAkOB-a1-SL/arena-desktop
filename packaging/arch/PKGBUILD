@@ -13,7 +13,7 @@ conflicts=('arena-desktop-bin')
 options=('!debug')
 _id=app.arenadesktop.client
 source=("$pkgname-$pkgver.tar.gz" "$_id.desktop" "$_id.metainfo.xml")
-sha256sums=('fb3570ac195cc9cb58714af4cc678d60d28f10f5def117192e7d8321fda0c031'
+sha256sums=('3a095fc6d6070d94f8d04b1b2aeda32feb4a152c41bcaa61183c62ffc84cc4e3'
             '86a2ead22d18042eef99814fe06a640e6b1d8b2f8d2541390e2a8d433f320400'
             'a603182210ddce8441ac4fc94570959a536b1c1089a39ea08aadec75ff24d975')
 

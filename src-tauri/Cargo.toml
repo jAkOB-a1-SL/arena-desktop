@@ -1,7 +1,7 @@
 [package]
 name = "arena-desktop"
 version = "0.1.0"
-description = "An unofficial, open-source Linux desktop client for Arena AI."
+description = "An unofficial, open-source desktop client for Arena AI."
 authors = ["Arena Desktop contributors"]
 edition = "2021"
 license = "MIT"
@@ -17,6 +17,13 @@ tauri-plugin-window-state = "2"
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = { version = "0.19", features = ["v3_24"] }
 webkit2gtk = { version = "3", features = ["v2_40"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+webview2-com = "0.39"
+windows = { version = "0.62", features = [
+    "Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_HiDpi"
+] }
 
 [profile.release]
 lto = "thin"

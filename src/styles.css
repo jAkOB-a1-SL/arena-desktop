@@ -123,6 +123,9 @@ header img { display: block; }
 .address { flex: 1; justify-content: center; margin: 0 10px; gap: 12px; font-size: 13px; min-width: 0; }
 .address span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .address button { color: var(--accent); }
+.address[role=alert] { gap: 4px; }
+.address[role=alert] span { direction: rtl; }
+.address[role=alert] button { flex: none; padding-inline: 6px; }
 .spinner { flex: 0 0 14px; height: 14px; border: 2px solid var(--edge); border-top-color: var(--accent); border-radius: 50%; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: no-preference) {

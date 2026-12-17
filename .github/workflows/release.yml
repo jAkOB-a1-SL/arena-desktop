@@ -1,9 +1,14 @@
-name: Prepare Linux release draft
+name: Prepare desktop release draft
 on:
   workflow_dispatch:
+    inputs:
+      include_windows:
+        description: Include Windows installers after native acceptance testing
+        type: boolean
+        default: false
 permissions:
   contents: read
-concurrency: linux-release-${{ github.ref }}
+concurrency: desktop-release-${{ github.ref }}
 jobs:
   validate:
     runs-on: ubuntu-24.04
@@ -14,8 +19,13 @@ jobs:
   packages:
     needs: validate
     uses: ./.github/workflows/linux.yml
+  windows:
+    if: inputs.include_windows
+    needs: validate
+    uses: ./.github/workflows/windows.yml
   draft:
-    needs: packages
+    needs: [packages, windows]
+    if: ${{ !cancelled() && needs.packages.result == 'success' && (!inputs.include_windows || needs.windows.result == 'success') }}
     environment: production
     permissions:
       contents: write
@@ -29,19 +39,32 @@ jobs:
         with:
           name: arch-linux-x86_64
           path: arch
+      - uses: actions/download-artifact@v4
+        if: inputs.include_windows
+        with:
+          name: windows-x64
+          path: windows
       - name: Verify the tag and upload a draft for review
         working-directory: artifacts
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
+          INCLUDE_WINDOWS: ${{ inputs.include_windows }}
         run: |
           test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
           sha256sum -- *.AppImage *.deb *.rpm | cmp - SHA256SUMS
           (cd ../arch && sha256sum -- *.pkg.tar.zst | cmp - SHA256SUMS)
           cp ../arch/*.pkg.tar.zst .
           cat ../arch/SHA256SUMS >> SHA256SUMS
+          extra=()
+          if [[ $INCLUDE_WINDOWS == true ]]; then
+            extra=("Arena-Desktop-${TAG#v}-x64.msi" "Arena-Desktop-${TAG#v}-x64.exe")
+            (cd ../windows && sha256sum -- "${extra[@]}" | cmp - SHA256SUMS)
+            for file in "${extra[@]}"; do cp "../windows/$file" .; done
+            cat ../windows/SHA256SUMS >> SHA256SUMS
+          fi
           sha256sum --check SHA256SUMS
           gh release create "$TAG" --draft --verify-tag --generate-notes --title "Arena Desktop $TAG" \
-            --notes 'Independent Linux client. Download one package and SHA256SUMS, then follow docs/INSTALL.md. Review compatibility notes before installing.' \
-            ./*.AppImage ./*.deb ./*.rpm ./*.pkg.tar.zst SHA256SUMS
+            --notes 'Independent desktop client. Download one package and SHA256SUMS, then follow docs/INSTALL.md. Review compatibility notes before installing.' \
+            ./*.AppImage ./*.deb ./*.rpm ./*.pkg.tar.zst "${extra[@]}" SHA256SUMS

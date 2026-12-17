@@ -32,6 +32,8 @@ jobs:
           cargo check --locked --all-targets
           cargo clippy --locked --all-targets -- -D warnings
           cargo test --locked
+          rustc --edition 2021 --test src/windows/state.rs -o target/windows-state-tests
+          target/windows-state-tests
       - name: Check native allocations and WebKit viewport dimensions on resize
         run: xvfb-run -a cargo test --locked --manifest-path src-tauri/Cargo.toml --bin arena-desktop browser::tests::viewport_resizes -- --ignored --exact
       - name: Test real WebKitGTK with a temporary profile across restarts

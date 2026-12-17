@@ -8,6 +8,22 @@ const started = { type: 'started' };
 const loaded = { type: 'status', payload: ['arena.ai', false, true, false] };
 const failed = { type: 'failure', payload: 'Offline' };
 
+test('external confirmation never survives preferences or swaps a pending target', () => {
+  const request = { type: 'external', payload: 'example.org' };
+  assert.equal(transition(initialBrowser, request).external, '');
+  const pending = [site, request, { ...request, payload: 'another.example' }].reduce(transition, initialBrowser);
+  assert.equal(pending.external, 'example.org');
+  assert.equal(transition(pending, settings).external, '');
+  assert.equal(transition(pending, { ...request, payload: '' }).external, '');
+});
+
+test('a browser process failure resets history and resume state', () => {
+  const state = [site, loaded, started, { type: 'unavailable', payload: 'Restart browser' }]
+    .reduce(transition, initialBrowser);
+  assert.deepEqual(state, { ...initialBrowser, notice: 'Restart browser' });
+  assert.equal(returnAction(state), 'home');
+});
+
 test('initialization failure keeps settings visible and Home available', function () {
   const state = transition(initialBrowser, { type: 'notice', payload: 'Profile unavailable' });
   assert.equal(state.browsing, false);

@@ -1,8 +1,21 @@
-# Installing Arena Desktop on Linux
+# Installing Arena Desktop
 
 **Unreleased:** these steps describe a verified candidate or a future release. No public download, AUR package, Gentoo overlay or distribution repository is available yet. See [building from source](BUILD.md) and [test results](TESTING.md).
 
-## Choose and verify a package
+## Windows 10 and 11 x64
+
+**Pending native validation.** Only use a verified candidate or a published release. Choose one installer, not both:
+
+- `Arena-Desktop-0.1.0-x64.exe` — per-user NSIS installer under `%LOCALAPPDATA%\Arena Desktop`. Recommended for an ordinary Windows account. The interactive finish page offers a desktop shortcut.
+- `Arena-Desktop-0.1.0-x64.msi` — WiX Windows Installer under `%ProgramFiles%\Arena Desktop`, intended for machine-wide deployment. May require administrator approval.
+
+Download `SHA256SUMS` from the same release. In PowerShell run `Get-FileHash .\Arena-Desktop-0.1.0-x64.exe -Algorithm SHA256` (substitute the actual file) and compare the entire digest with the corresponding entry. This is not publisher authentication. No signing certificate is configured; do not override Windows security policy.
+
+Run the trusted installer, then start **Arena Desktop** from Start. Use the current [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The configured minimum is major version 120, not a recommendation to use an old runtime. The installers embed Microsoft's **bootstrapper**, not the entire runtime. Internet access may be needed to install or update it. In an offline deployment provision Evergreen separately before installation.
+
+Close the app before updating and use the same installer format. Remove via Windows Settings → Apps. Normal installation, updates and uninstallation are designed to retain site and desktop data under `%LOCALAPPDATA%\app.arenadesktop.client` and window state under `%APPDATA%\app.arenadesktop.client`. **Delete the application data** in NSIS, if explicitly selected, can erase this data. Do not select it to preserve preferences or sign-in. Sign out on a shared machine first. Removing a local profile does not revoke a server session or remove downloaded files.
+
+## Linux: choose and verify a package
 
 Use an x86-64 Linux desktop with X11 or Wayland. After publication, open this project's **Releases**, expand **Assets** and download **one** package and `SHA256SUMS` from the same release. Avoid unrelated similarly named projects. Put both files in an otherwise empty folder, open a terminal there and run:
 

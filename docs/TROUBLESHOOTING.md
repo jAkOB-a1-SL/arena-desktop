@@ -1,5 +1,15 @@
 # Troubleshooting
 
+## Windows
+
+- **No window or runtime warning:** install or repair the current x64 [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) and restart. Check write access to `%LOCALAPPDATA%\app.arenadesktop.client` and free disk space. Use the standard Windows account, not administrator mode.
+- **Preferences loads but the site browser fails:** choose **Retry browser**. Close other instances if the profile is busy. Do not delete the profile, transfer browser cookies, change the user agent or disable browser security.
+- **Blank or clipped content:** restore the window and try a preset. Record Windows build, runtime version, monitor scale and whether the problem follows moving between monitors. With a disposable development profile, run `$env:ARENA_DIAGNOSTICS='1'; npm run tauri -- dev` in PowerShell. Look for WebView2 bounds, navigation IDs, HTTP status and failure codes. Release builds do not allocate a console. Do not post private URLs or profile files.
+- **Sign-in or download blocked:** third-party top-level redirects and automatic popups are restricted. Embedded login may be refused by an identity provider. WebView2 controls file pickers and downloads; some redirects, device permissions and URL schemes are unavailable. Respect Windows policies and use Arena's normal browser experience if necessary.
+- **Installer fails:** check the checksum, WebView2 availability, permissions and existing installation type. Use the same installer format for upgrades. Do not disable SmartScreen or certificate validation.
+
+## Linux
+
 ## The application does not start
 
 - Start `arena-desktop` in a terminal, or run the verified AppImage from its folder. If FUSE mounting fails, try `./*.AppImage --appimage-extract-and-run` or the distro package. Never launch as root.

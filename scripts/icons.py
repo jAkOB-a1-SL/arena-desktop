@@ -1,5 +1,7 @@
 from ctypes import CDLL, c_char_p, c_double, c_int, c_void_p
 from pathlib import Path
+from struct import pack
+from tempfile import TemporaryDirectory
 
 root = Path(__file__).resolve().parents[1]
 icons = root / 'src-tauri/icons'
@@ -23,9 +25,26 @@ save = bind(cairo.cairo_surface_write_to_png, c_int, c_void_p, c_char_p)
 image = load(bytes(root / 'public/mark.svg'), None)
 if not image:
     raise RuntimeError('Cannot load the icon SVG')
-for size, filename in [(32, '32x32'), (128, '128x128'), (256, '128x128@2x'), (512, 'icon')]:
+def render(size, path):
     target = surface(0, size, size)
     context = create(target)
     scale(context, size / 512, size / 512)
-    if not draw(image, context) or save(target, bytes(icons / (filename + '.png'))):
+    if not draw(image, context) or save(target, bytes(path)):
         raise RuntimeError('Icon rendering failed')
+
+
+for size, filename in [(32, '32x32'), (128, '128x128'), (256, '128x128@2x'), (512, 'icon')]:
+    render(size, icons / (filename + '.png'))
+
+sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
+directory = pack('<HHH', 0, 1, len(sizes))
+pixels = b''
+with TemporaryDirectory() as folder:
+    for size in sizes:
+        frame = Path(folder) / 'frame.png'
+        render(size, frame)
+        png = frame.read_bytes()
+        offset = 6 + 16 * len(sizes) + len(pixels)
+        directory += pack('<BBBBHHII', size % 256, size % 256, 0, 0, 1, 32, len(png), offset)
+        pixels += png
+(icons / 'icon.ico').write_bytes(directory + pixels)

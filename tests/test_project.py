@@ -21,6 +21,37 @@ class TestProject(unittest.TestCase):
         schema = ROOT / 'node_modules/@tauri-apps/cli/config.schema.json'
         jsonschema.validate(CONFIG, json.loads(schema.read_text()))
 
+    def test_windows_config(self):
+        import jsonschema
+        schema = ROOT / 'node_modules/@tauri-apps/cli/config.schema.json'
+        override = json.loads((NATIVE / 'tauri.windows.conf.json').read_text())
+        bundle = CONFIG['bundle'] | override['bundle']
+        jsonschema.validate(CONFIG | {'bundle': bundle}, json.loads(schema.read_text()))
+        self.assertEqual(set(bundle['targets']), {'msi', 'nsis'})
+        self.assertNotIn('Linux', bundle['shortDescription'])
+        self.assertNotIn('WebKitGTK', bundle['longDescription'])
+        options = bundle['windows']
+        self.assertEqual(options['webviewInstallMode']['type'], 'embedBootstrapper')
+        self.assertEqual(options['nsis']['installMode'], 'currentUser')
+        self.assertFalse(options['allowDowngrades'])
+        self.assertEqual(options['wix']['upgradeCode'], '4cabeb6b-edd3-5eae-bef8-5333d54c8d91')
+        version = options['minimumWebview2Version'].split('.')[0]
+        self.assertIn(f'MIN_RUNTIME_MAJOR: u32 = {version};',
+                      (NATIVE / 'src/windows/state.rs').read_text())
+        data = (NATIVE / bundle['icon'][0]).read_bytes()
+        reserved, kind, count = struct.unpack_from('<HHH', data)
+        self.assertEqual((reserved, kind), (0, 1))
+        sizes = set()
+        for index in range(count):
+            width, height, _, _, _, bits, length, offset = struct.unpack_from('<BBBBHHII', data, 6 + index * 16)
+            image = data[offset:offset + length]
+            self.assertEqual(len(image), length)
+            self.assertEqual(image[:8], b'\x89PNG\r\n\x1a\n')
+            self.assertEqual(bits, 32)
+            self.assertEqual(struct.unpack_from('>II', image, 16), (width or 256, height or 256))
+            sizes.add(width or 256)
+        self.assertTrue({16, 20, 24, 32, 40, 48, 64, 128, 256} <= sizes)
+
     def test_bundled_licenses(self):
         for resource in CONFIG['bundle']['resources']:
             self.assertTrue((NATIVE / resource).is_file(), resource)
@@ -153,11 +184,19 @@ class TestProject(unittest.TestCase):
         for config in (ROOT / '.github').rglob('*.yml'):
             self.assertIsInstance(yaml.load(config.read_text(), Loader=yaml.BaseLoader), dict)
         workflows = list((ROOT / '.github/workflows').glob('*.yml'))
-        self.assertEqual(len(workflows), 3)
+        self.assertEqual({path.name for path in workflows}, {'ci.yml', 'linux.yml', 'windows.yml', 'release.yml'})
         for path in workflows:
             workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
             self.assertIn('on', workflow)
             self.assertEqual(workflow['permissions'], {'contents': 'read'})
+            if path.name == 'windows.yml':
+                self.assertIn('workflow_call', workflow['on'])
+                for job in workflow['jobs'].values():
+                    self.assertEqual(job['runs-on'], 'windows-latest')
+                install = workflow['jobs']['install']
+                self.assertEqual(install['needs'], 'build')
+                self.assertEqual(set(install['strategy']['matrix']['installer']), {'msi', 'exe'})
+                self.assertIn('npm run package:windows', path.read_text())
             if path.name == 'linux.yml':
                 arch = workflow['jobs']['arch']
                 self.assertEqual(arch['needs'], 'checks')
@@ -170,12 +209,16 @@ class TestProject(unittest.TestCase):
                 self.assertEqual(draft['permissions'], {'contents': 'write'})
                 self.assertIn('--draft --verify-tag', draft['steps'][-1]['run'])
                 self.assertIn('*.pkg.tar.zst', draft['steps'][-1]['run'])
+                self.assertEqual(workflow['on']['workflow_dispatch']['inputs']['include_windows']['default'], 'false')
+                self.assertIn("needs.windows.result == 'success'", draft['if'])
+                self.assertIn('x64.msi', draft['steps'][-1]['run'])
+                self.assertIn('x64.exe', draft['steps'][-1]['run'])
                 self.assertNotIn('--draft=false', path.read_text())
             for name, job in workflow['jobs'].items():
                 if job.get('permissions', {}).get('contents') == 'write':
                     self.assertEqual((path.name, name), ('release.yml', 'draft'))
                     self.assertEqual(job['environment'], 'production')
-                    self.assertEqual(job['needs'], 'packages')
+                    self.assertEqual(set(job['needs']), {'packages', 'windows'})
 
 
 if __name__ == '__main__':

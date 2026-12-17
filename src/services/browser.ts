@@ -4,11 +4,12 @@ export type BrowserEvent =
   | { type: 'surface'; payload: 'site' | 'settings' }
   | { type: 'status'; payload: Status }
   | { type: 'notice' | 'failure'; payload: string }
+  | { type: 'external' | 'unavailable'; payload: string }
   | { type: 'started' | 'stopped' | 'dismiss' };
 
 export const initialBrowser = {
   browsing: false, hasSite: false, host: '', loading: false, back: false, forward: false,
-  notice: '', failure: '',
+  notice: '', failure: '', external: '',
 };
 
 type BrowserState = typeof initialBrowser;
@@ -19,8 +20,13 @@ export function transition(state: BrowserState, event: BrowserEvent): BrowserSta
       return Object.assign({}, state, {
         browsing: event.payload === 'site',
         hasSite: state.hasSite || event.payload === 'site',
-        notice: '',
+        notice: '', external: '',
       });
+    case 'unavailable':
+      return { ...initialBrowser, notice: event.payload };
+    case 'external':
+      return state.browsing && (!state.external || !event.payload)
+        ? { ...state, external: event.payload } : state;
     case 'status':
       return Object.assign({}, state, {
         host: event.payload[0], loading: !state.failure && event.payload[1],

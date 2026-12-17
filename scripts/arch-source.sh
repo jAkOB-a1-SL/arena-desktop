@@ -14,6 +14,7 @@ fi
 git ls-files -z -- LICENSE index.html package.json package-lock.json tsconfig.json tsconfig.test.json \
   public src src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/build.rs src-tauri/tauri.conf.json \
   src-tauri/capabilities src-tauri/icons src-tauri/src 'tests/*.test.mjs' \
+  ':(exclude)src-tauri/src/windows/**' ':(exclude)src-tauri/icons/icon.ico' \
   | sort -z | tar --no-recursion --format=gnu --mtime=@0 --owner=0 --group=0 \
       --numeric-owner --mode=0644 --transform="s,^,$name/," -cf - --null --files-from=- \
   | gzip -n > "$out/$name.tar.gz"

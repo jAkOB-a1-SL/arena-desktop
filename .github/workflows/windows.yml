@@ -1,0 +1,73 @@
+name: Windows x64
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    env:
+      RELEASE_REPOSITORY: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Check native MSVC tools and install stable Rust
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'Missing Visual C++ x64 build tools' }
+          rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal --component rustfmt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup default stable-x86_64-pc-windows-msvc
+      - run: npm ci --include=optional
+      - run: npm test
+      - run: npm run build
+      - name: Validate merged Tauri configuration and ICO frames
+        run: |
+          python -m pip install jsonschema
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/test_project.py TestProject.test_windows_config TestProject.test_versions
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+      - run: cargo check --locked --manifest-path src-tauri/Cargo.toml --all-targets
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --all-targets
+      - name: Build the application, WiX MSI and NSIS installer
+        run: npm run package:windows
+      - run: git diff --exit-code -- package-lock.json src-tauri/Cargo.lock
+      - run: ./scripts/windows/artifacts.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: artifacts/windows/
+          if-no-files-found: error
+          retention-days: 14
+  install:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        installer: [msi, exe]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+          path: artifacts/windows
+      - name: Install, start WebView2, resize, restart and uninstall
+        env:
+          HOST_KIND: ${{ runner.environment }}
+        run: ./scripts/windows/smoke.ps1 -Kind ${{ matrix.installer }}

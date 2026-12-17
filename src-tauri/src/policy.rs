@@ -1,3 +1,4 @@
+#[cfg(target_os = "linux")]
 use gtk::gio;
 use tauri::Url;
 
@@ -13,10 +14,21 @@ pub enum Route {
 }
 
 pub fn is_shell(url: &Url) -> bool {
+    shell_origin(url, cfg!(target_os = "windows"), cfg!(debug_assertions))
+}
+
+fn shell_origin(url: &Url, windows: bool, debug: bool) -> bool {
     let origin = (url.scheme(), url.host_str(), url.port());
-    let bundled = origin == ("tauri", Some("localhost"), None);
-    let development = cfg!(debug_assertions) && origin == ("http", Some("127.0.0.1"), Some(1420));
-    (bundled || development) && matches!(url.path(), "" | "/" | "/index.html")
+    let bundled = if windows {
+        origin == ("http", Some("tauri.localhost"), None)
+    } else {
+        origin == ("tauri", Some("localhost"), None)
+    };
+    let development = debug && origin == ("http", Some("127.0.0.1"), Some(1420));
+    (bundled || development)
+        && url.username().is_empty()
+        && url.password().is_none()
+        && matches!(url.path(), "" | "/" | "/index.html")
 }
 
 #[derive(Default)]
@@ -98,9 +110,51 @@ pub fn valid_repository(name: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
 }
 
+#[cfg(target_os = "linux")]
 pub fn launch(url: &str) -> Result<(), &'static str> {
     gio::AppInfo::launch_default_for_uri(url, None::<&gio::AppLaunchContext>)
         .map_err(|_| "Could not open your default browser.")
+}
+
+#[cfg(target_os = "windows")]
+pub fn launch(url: &str) -> Result<(), &'static str> {
+    use windows::{
+        core::{w, HSTRING},
+        Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL},
+    };
+    let url = https(url).ok_or("Only HTTPS links are allowed.")?;
+    let result = unsafe {
+        ShellExecuteW(
+            None,
+            w!("open"),
+            &HSTRING::from(url.as_str()),
+            None,
+            None,
+            SW_SHOWNORMAL,
+        )
+    };
+    if result.0 as isize <= 32 {
+        Err("Could not open your default browser.")
+    } else {
+        Ok(())
+    }
+}
+
+#[cfg(any(target_os = "windows", test))]
+pub fn permitted_download(raw: &str) -> bool {
+    if let Some(inner) = raw.strip_prefix("blob:") {
+        return arena_host(inner).is_some();
+    }
+    matches!(
+        decide(
+            raw,
+            Request {
+                clicked: true,
+                ..Request::default()
+            }
+        ),
+        Route::Internal | Route::External(_)
+    )
 }
 
 #[cfg(test)]
@@ -253,10 +307,38 @@ mod tests {
 
     #[test]
     fn shell_and_updates_have_fixed_origins() {
-        assert!(is_shell(&Url::parse("tauri://localhost/").unwrap()));
+        let linux = Url::parse("tauri://localhost/").unwrap();
+        let windows = Url::parse("http://tauri.localhost/index.html").unwrap();
+        assert!(shell_origin(&linux, false, false));
+        assert!(shell_origin(&windows, true, false));
+        assert!(!shell_origin(&windows, false, false));
+        assert!(!shell_origin(&linux, true, false));
+        for raw in [
+            "http://tauri.localhost.fake/",
+            "http://user@tauri.localhost/",
+            "http://127.0.0.1:1420/",
+            HOME,
+        ] {
+            assert!(!shell_origin(&Url::parse(raw).unwrap(), true, false));
+        }
         assert!(!is_shell(&Url::parse(HOME).unwrap()));
         assert!(valid_repository("project-team/arena-desktop"));
         assert!(!valid_repository("../other/arena-desktop"));
         assert!(!valid_repository("/arena-desktop"));
+    }
+
+    #[test]
+    fn downloads_reject_local_schemes_credentials_and_foreign_blobs() {
+        assert!(permitted_download("https://cdn.example.org/result.png"));
+        assert!(permitted_download("blob:https://arena.ai/1234"));
+        for raw in [
+            "blob:https://other.example/id",
+            "file:///test",
+            "http://arena.ai/file",
+            "https://user@arena.ai/file",
+            "data:,text",
+        ] {
+            assert!(!permitted_download(raw));
+        }
     }
 }

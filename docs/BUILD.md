@@ -1,4 +1,34 @@
-# Building on Linux
+# Building Arena Desktop
+
+## Windows 10 and 11 x64
+
+Use an x64 Windows checkout on a local Windows filesystem, not WSL or a shared `node_modules` directory. Install Node.js 24 with npm, Rust via rustup, Visual Studio Build Tools with **Desktop development with C++**, MSVC x64, Windows SDK, and the [WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). See [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) and [Windows installer tooling](https://v2.tauri.app/distribute/windows-installer/). WiX may require the Windows VBSCRIPT optional feature. Allow access to the dependency registries and Tauri's WiX, NSIS and WebView2 bootstrapper downloads.
+
+Run in PowerShell from the repository root:
+
+```powershell
+rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal --component rustfmt
+rustup default stable-x86_64-pc-windows-msvc
+npm ci --include=optional
+npm test
+npm run build
+cargo check --manifest-path src-tauri/Cargo.toml --locked --all-targets
+cargo test --manifest-path src-tauri/Cargo.toml --locked --all-targets
+npm run tauri -- dev
+```
+
+Close the development app. Use a disposable account for development. For installation candidates:
+
+```powershell
+npm run package:windows
+./scripts/windows/artifacts.ps1
+```
+
+Tauri merges `src-tauri/tauri.windows.conf.json` with the base config on Windows. It uses the same identifier, version, frontend, local capabilities and license resources. The MSI UpgradeCode must remain stable across upgrades. The Windows-specific Rust modules under `src-tauri/src/windows/` use WebView2 directly on Tauri's UI thread. GTK dependencies and the Unix filesystem helpers are Linux-only. Regenerate the multi-resolution Windows icon together with the existing PNGs using `python3 scripts/icons.py` on Linux.
+
+The native bundles go to `src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/` and `src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/`. The PowerShell script expects a single candidate per format and a fresh `artifacts/windows/` directory. It normalizes names and creates `SHA256SUMS`. No signing identity is configured. **Windows x64** CI builds on `windows-latest`, uploads `windows-x64`, then tests installation and removal independently for each installer. Do not treat the upload alone as validation.
+
+## Linux
 
 Run from the project root using the Linux toolchain. Development targets x86-64. Ubuntu 24.04 is the CI target; local verification used Ubuntu 26.04.1 with WSLg. Use a graphical session for interactive testing.
 

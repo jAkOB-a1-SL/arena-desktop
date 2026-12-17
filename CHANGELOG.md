@@ -4,7 +4,8 @@
 
 ### Added
 
-- Initial Linux-only Tauri and React shell with separate WebKitGTK browsing context.
+- Shared Tauri and React shell with separate browser contexts: WebKitGTK on Linux and WebView2 on Windows.
+- Windows x64 backend, MSI and NSIS configuration, installer CI and optional Windows draft assets. Native Windows validation is pending.
 - Native menus, navigation controls, desktop themes, window state and update-check UI.
 - AppImage, DEB and RPM builds, isolated WebKit tests and a manual release-draft workflow.
 - Graphite and violet desktop controls, light mode, grouped display and application settings, and updated icon colors.

@@ -2,9 +2,9 @@
 
 <img src="public/mark.svg" width="76" alt="Arena Desktop icon">
 
-An unofficial, open-source **Linux desktop client for [Arena](https://arena.ai/)**. Open the website in a dedicated WebKitGTK window, keep its site data separate from your everyday browser, and use native menus and keyboard shortcuts. There is no replacement AI backend, API key setup or desktop account.
+An unofficial, open-source **desktop client for [Arena](https://arena.ai/)**. The same Tauri application and React controls host the real website in WebKitGTK on Linux or Microsoft Edge WebView2 on Windows. The site uses an application-specific browser profile. There is no replacement AI backend, API key setup or desktop account.
 
-**0.1.0 · Unreleased.** Local builds exist; there are no public downloads. Distribution and branding review, native installation testing and hosted CI are still pending. See the [verification record](docs/TESTING.md) for what was tested.
+**0.1.0 · Unreleased.** Linux builds exist. Windows 10 and 11 x64 are implementation targets, not yet verified supported releases. No native Windows build, installer or live GUI test has been confirmed. See the [verification record](docs/TESTING.md) for what was tested.
 
 [Installation](docs/INSTALL.md) · [Build from source](docs/BUILD.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
@@ -18,7 +18,7 @@ The [previous Preferences screenshot](docs/preferences.png) predates the graphit
 2. Select **Open arena.ai**. Arena handles sign-in and determines which features your account can use. Only use the service if eligible under its [terms](https://arena.ai/terms-of-use).
 3. Use the toolbar to navigate, reload or stop. Open **Preferences** without closing the site, then choose **Return to Arena**. Confirm external links before opening them in the default browser.
 
-WebKitGTK keeps persistent cookies and local storage in a dedicated profile. Sessions can expire. Some third-party login flows, downloads and media features may not work in embedded browsers. The client offers a file destination dialog and does not automatically open downloads. Theme choices do not change Arena's content.
+The browser keeps persistent cookies and local storage in its own profile. Sessions can expire. Some third-party login flows, downloads and media features may not work in embedded browsers. Linux prompts for a new file destination. Windows uses WebView2's download interface and file picker. The desktop client never runs downloads. Theme choices do not change Arena's content.
 
 | Shortcut | Action |
 | --- | --- |
@@ -27,12 +27,13 @@ WebKitGTK keeps persistent cookies and local storage in a dedicated profile. Ses
 | Ctrl+, | Preferences |
 | F11 / Ctrl+Q | Toggle fullscreen / quit |
 
-## Linux support and installation
+## Platforms and installation
 
-Target: x86-64 Linux with glibc, GTK 3, WebKitGTK 4.1, a graphical desktop, trusted CA certificates and internet access. Packaged builds do not require Rust or Node.js. The initial checks ran on Ubuntu 26.04.1 under WSL2 with WSLg, not a fleet of native desktops.
+Linux requires glibc, GTK 3, WebKitGTK 4.1 and a graphical desktop. Windows requires x64 and the current Microsoft Edge WebView2 Evergreen Runtime. All platforms require trusted certificates and internet access. Packaged builds do not require Rust or Node.js.
 
 | Target | Format | Status |
 | --- | --- | --- |
+| Windows 10 / 11 x64 | NSIS `.exe` (per user), WiX `.msi` (machine) | [Windows workflow](.github/workflows/windows.yml) implemented; native validation pending |
 | Ubuntu / Debian | DEB | Local build; clean-system installation pending |
 | Compatible Linux desktops | AppImage | Local build; distribution compatibility pending |
 | Fedora | RPM | Experimental local build; Fedora installation pending |
@@ -43,14 +44,14 @@ After publication, download one package and `SHA256SUMS` from this repository's 
 
 ## Development
 
-Install the [Linux build prerequisites](docs/BUILD.md), including stable Rust, Linux Node.js and npm. From the checkout:
+Install the [platform build prerequisites](docs/BUILD.md), including stable Rust and native Node.js with npm. Use separate Windows and Linux checkouts. From the checkout:
 
 ```sh
 npm ci --include=optional
 npm run tauri -- dev
 ```
 
-For AppImage, DEB and RPM, use `npm run package` and `scripts/verify.sh`. For a clean Arch build and install test, use `npm run package -- arch` with Docker or Podman. See [build and test instructions](docs/BUILD.md) for the full checks. If the page is blank, start with [display, network and login troubleshooting](docs/TROUBLESHOOTING.md). Never disable TLS or the browser sandbox.
+For Windows installers use `npm run package:windows` on native Windows. For AppImage, DEB and RPM, use `npm run package` and `scripts/verify.sh`. For a clean Arch build and install test, use `npm run package -- arch` with Docker or Podman. See [build and test instructions](docs/BUILD.md) for the full checks. If the page is blank, start with [display, network and login troubleshooting](docs/TROUBLESHOOTING.md). Never disable TLS or the browser sandbox.
 
 ## Contributing and support
 

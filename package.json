@@ -13,7 +13,8 @@
     "test": "tsc -p tsconfig.test.json && node --test target/test-build/tests/*.test.mjs",
     "build": "npm run check && vite build --target safari16",
     "tauri": "tauri",
-    "package": "bash scripts/package.sh"
+    "package": "bash scripts/package.sh",
+    "package:windows": "tauri build --target x86_64-pc-windows-msvc --bundles msi,nsis -- --locked"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.9.0",

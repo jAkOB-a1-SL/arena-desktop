@@ -1,5 +1,33 @@
 # Verification record and test plan
 
+## Shared Windows and Linux checkout — December 17, 2026
+
+**Windows is not certified.** The Windows implementation has not yet been compiled or exercised on a Windows machine. The results below supersede earlier build claims for this revision.
+
+| Check | Evidence in the WSL sandbox |
+| --- | --- |
+| Shared frontend | TypeScript, Vite production bundling and 12 Node tests passed, including external confirmation and browser-process failure recovery. |
+| Linux | Cargo check, Clippy, formatting, 13 Rust unit tests and a debug Tauri build containing the Vite assets passed. The two display tests were attempted separately. The application and viewport test failed to initialize GTK; the session fixture was denied a loopback socket. |
+| Windows logic | Three standalone Rust tests passed on Linux: runtime minimum, DPI/client-area calculations and stale/aborted navigation. These do not compile the COM bindings. |
+| Project | 13 Python checks passed, including merged Windows configuration, ICO frames, release gating and repeatable Arch source inputs. The Linux source archive omits Windows-only modules and ICO resources. |
+| Windows build and installers | The Windows target is absent and locked Windows dependencies are not cached. Offline Cargo checks stopped at dependency fetching. Windows interop and GitHub network access are blocked. No PowerShell, native build, installation, GUI or uninstallation test has run. No MSI/NSIS packages were produced here. |
+
+### Native Windows verification
+
+The [Windows workflow](../.github/workflows/windows.yml) uses MSVC. On two independent hosted machines, `scripts/windows/smoke.ps1` checks each checksum, installs silently, verifies app metadata and Start Menu registration, waits for the local React shell to acknowledge WebView2 controller initialization, resizes and restarts the application, uninstalls and checks a synthetic profile marker. This is not evidence of pixels, Arena connectivity, cookie persistence or end-user login. Run this script only on disposable hosted machines. The workflow does not automate Arena.
+
+Before calling Windows stable, test the **actual installers** in clean Windows 10 and Windows 11 x64 environments. Record commit, SHA-256, installer type, OS build, WebView2 version, display scales, steps and observed outcomes. Use a permitted test account, non-sensitive files and a clean profile. Keep personal information out of evidence.
+
+- [ ] Verify Start Menu and desktop shortcut behavior, icon and installer permissions. Cover missing/outdated Evergreen and a normal current runtime. Verify actionable errors when provisioning is unavailable.
+- [ ] Launch from Start. Check visible preferences, light and dark modes, Alt+Home, Ctrl+, and keyboard focus. Confirm the live Arena page is visible, interactive and fills the area beneath the toolbar.
+- [ ] Exercise back, forward, reload, stop, retry after disconnect, external confirmation/cancel and popup restrictions. Test in-page history changes and failure recovery without closing Preferences.
+- [ ] Complete normal Arena sign-in, exit fully, restart and verify the expected persistent session. Verify logout persists. Report provider refusals as limitations, never bypass them.
+- [ ] Choose and cancel an upload, then submit a permitted test file. Download a benign file, verify contents, check cancellation and ensure no automatic execution.
+- [ ] Resize, maximize, minimize and restore. Move across monitors at 100%, 125%, 150% and 200%. Check toolbar hit targets, viewport visibility and saved window size/position after restart.
+- [ ] Test close during initialization, clean exits, same-format upgrade over a previous candidate and normal removal with user data retained. Confirm no orphaned shortcuts or processes.
+
+Do not check off an item based solely on CI or the Linux build. Only opt into Windows release assets after completing this review.
+
 ## Preferences and Arch changes — December 17, 2026
 
 Ubuntu 26.04.1 LTS under WSL2, in the restricted development sandbox. This is not an Arch test environment.
